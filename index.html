@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Probabilidad Normal</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #DFD0B8;
+      background-image: radial-gradient(circle, #948979 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+      color: #222831;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #222831 0%, #393E46 100%);
+      color: #DFD0B8;
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+    header h1 { font-size: 1.9rem; margin-bottom: .4rem; }
+    header p  { opacity: .82; font-size: .95rem; }
+
+    /* ── Container ───────────────────────────────── */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.4rem;
+    }
+    @media (max-width: 760px) { .container { grid-template-columns: 1fr; } }
+
+    /* ── Card ────────────────────────────────────── */
+    .card {
+      background: #f7f2ea;
+      border-radius: 16px;
+      padding: 1.6rem;
+      box-shadow: 0 4px 22px rgba(34,40,49,.10);
+      border: 1px solid #c9bba8;
+    }
+    .full-width { grid-column: 1 / -1; }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #393E46;
+      margin-bottom: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+    }
+
+    /* ── Tabs ────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      background: #c9bba8;
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 1.2rem;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: .55rem .8rem;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .85rem;
+      font-weight: 600;
+      color: #393E46;
+      transition: all .2s;
+    }
+    .tab-btn.active {
+      background: #f7f2ea;
+      color: #222831;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* ── Form elements ───────────────────────────── */
+    label {
+      display: block;
+      font-size: .82rem;
+      font-weight: 600;
+      color: #393E46;
+      margin-bottom: .35rem;
+    }
+    textarea,
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: .62rem .9rem;
+      border: 1.5px solid #c9bba8;
+      border-radius: 10px;
+      font-size: .88rem;
+      background: #DFD0B8;
+      color: #222831;
+      outline: none;
+      transition: border-color .2s, background .2s;
+    }
+    textarea:focus,
+    input[type="number"]:focus {
+      border-color: #948979;
+      background: #f7f2ea;
+    }
+    textarea { height: 88px; resize: vertical; }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .9rem;
+    }
+    .form-group { margin-bottom: .9rem; }
+
+    /* ── Buttons ─────────────────────────────────── */
+    .btn {
+      width: 100%;
+      padding: .7rem 1.2rem;
+      background: linear-gradient(135deg, #393E46, #222831);
+      color: #DFD0B8;
+      border: none;
+      border-radius: 10px;
+      font-size: .9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn:hover  { opacity: .88; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    /* ── Toggle switch ───────────────────────────── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      font-size: .8rem;
+      color: #948979;
+      margin: .7rem 0 1rem;
+    }
+    .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #c9bba8;
+      border-radius: 22px;
+      transition: .3s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 16px; width: 16px;
+      left: 3px; bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .3s;
+    }
+    input:checked + .slider { background: #948979; }
+    input:checked + .slider::before { transform: translateX(18px); }
+
+    /* ── Stats chips ─────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: .7rem;
+      margin-top: 1rem;
+    }
+    .stat-chip {
+      background: #DFD0B8;
+      border-radius: 10px;
+      padding: .7rem .5rem;
+      text-align: center;
+      border: 1px solid #c9bba8;
+    }
+    .stat-chip .lbl {
+      font-size: .72rem;
+      color: #948979;
+      font-weight: 600;
+      margin-bottom: .25rem;
+    }
+    .stat-chip .val {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #222831;
+    }
+
+    /* ── Probability type buttons ────────────────── */
+    .prob-types {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: .5rem;
+      margin-bottom: .9rem;
+    }
+    .ptype-btn {
+      padding: .6rem .4rem;
+      border: 1.5px solid #c9bba8;
+      background: #DFD0B8;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .78rem;
+      font-weight: 700;
+      text-align: center;
+      color: #393E46;
+      transition: all .2s;
+    }
+    .ptype-btn.active {
+      border-color: #948979;
+      background: #f0e8d8;
+      color: #222831;
+    }
+
+    /* ── Result box ──────────────────────────────── */
+    .result-box {
+      margin-top: 1rem;
+      border-radius: 14px;
+      padding: 1.4rem;
+      text-align: center;
+      background: linear-gradient(135deg, #393E46, #222831);
+      color: #DFD0B8;
+    }
+    .result-box .r-label  { font-size: .88rem; opacity: .88; margin-bottom: .4rem; }
+    .result-box .r-value  { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+    .result-box .r-desc   { font-size: .82rem; opacity: .72; margin-top: .4rem; }
+
+    /* ── Chart ───────────────────────────────────── */
+    .chart-wrap { height: 300px; position: relative; }
+
+    /* ── Formula section ─────────────────────────── */
+    .formula-hint {
+      color: #948979;
+      font-size: .875rem;
+    }
+
+    /* ── Formula toggle header ───────────────────── */
+    .formula-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .btn-toggle {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .45rem 1.1rem;
+      background: #DFD0B8;
+      color: #393E46;
+      border: 1.5px solid #948979;
+      border-radius: 10px;
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+      white-space: nowrap;
+    }
+    .btn-toggle:hover:not(:disabled) { background: #c9bba8; transform: translateY(-1px); }
+    .btn-toggle:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-toggle #formulaToggleIcon { transition: transform .25s; display: inline-block; }
+    .btn-toggle.open #formulaToggleIcon { transform: rotate(180deg); }
+
+    /* Smooth reveal */
+    #formulaPanel {
+      overflow: hidden;
+      transition: max-height .35s ease, opacity .3s ease;
+      opacity: 0;
+      max-height: 0;
+    }
+    #formulaPanel.visible {
+      opacity: 1;
+      max-height: 3000px;
+    }
+
+    .f-block {
+      background: #393E46;
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin-bottom: 1rem;
+      border: 1px solid #222831;
+    }
+    .f-block h3 {
+      color: #DFD0B8;
+      font-size: .82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: .85rem;
+      opacity: .7;
+    }
+    .f-line {
+      color: #DFD0B8;
+      font-size: .93rem;
+      line-height: 2.1;
+    }
+    .f-var   { color: #DFD0B8; font-weight: 800; }
+    .f-eq    { color: #948979; font-weight: 800; }
+    .f-num   { color: #DFD0B8; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+    .f-comment { color: #948979; font-size: .82rem; }
+
+    /* Fraction display */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: .9em;
+    }
+    .frac .num { border-bottom: 1.5px solid #DFD0B8; padding: 0 5px; }
+    .frac .den { padding: 0 5px; }
+
+    /* ── Step cards ──────────────────────────────── */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .step-card {
+      background: #DFD0B8;
+      border: 1px solid #c9bba8;
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    .step-card .step-num {
+      font-size: .72rem;
+      font-weight: 800;
+      color: #DFD0B8;
+      background: #222831;
+      border-radius: 20px;
+      padding: .18rem .6rem;
+      display: inline-block;
+      margin-bottom: .55rem;
+    }
+    .step-card h4 { font-size: .85rem; color: #393E46; margin-bottom: .5rem; font-weight: 700; }
+    .step-card .code-line {
+      background: #393E46;
+      color: #DFD0B8;
+      border-radius: 8px;
+      padding: .65rem 1rem;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: .86rem;
+      line-height: 1.85;
+    }
+    .step-card .code-line .hi { color: #DFD0B8; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ── Alert ───────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #222831;
+      color: #DFD0B8;
+      padding: .75rem 1.5rem;
+      border-radius: 12px;
+      font-size: .875rem;
+      font-weight: 600;
+      z-index: 999;
+      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+      animation: fadeIn .2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>📊 Calculadora de Distribución Normal</h1>
+  <p>Calcula media, desviación estándar y probabilidades con distribución normal</p>
+</header>
+
+<div class="container">
+
+  <!-- ── ENTRADA DE DATOS ───────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">Datos de entrada</div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('raw')">Datos crudos</button>
+      <button class="tab-btn"        onclick="switchTab('manual')">Media y Desviación</button>
+    </div>
+
+    <!-- Pestaña datos crudos -->
+    <div id="pane-raw" class="tab-pane active">
+      <div class="form-group">
+        <label>Valores (separados por comas, espacios o saltos de línea)</label>
+        <textarea id="rawData" placeholder="Ej: 12, 15, 18, 22, 25, 19, 16, 14&#10;O bien cada dato en una línea"></textarea>
+      </div>
+      <div class="toggle-row">
+        <span>Población (÷ n)</span>
+        <label class="toggle">
+          <input type="checkbox" id="sampleToggle">
+          <span class="slider"></span>
+        </label>
+        <span>Muestra (÷ n−1)</span>
+      </div>
+      <button class="btn" onclick="calcFromRaw()">Calcular estadísticas</button>
+    </div>
+
+    <!-- Pestaña manual -->
+    <div id="pane-manual" class="tab-pane">
+      <div class="row2">
+        <div class="form-group">
+          <label>Media (μ)</label>
+          <input type="number" id="meanInput" placeholder="Ej: 25.5" step="any">
+        </div>
+        <div class="form-group">
+          <label>Desviación estándar (σ)</label>
+          <input type="number" id="stdInput" placeholder="Ej: 4.2" step="any" min="0.0001">
+        </div>
+      </div>
+      <button class="btn" onclick="setManual()">Usar estos valores</button>
+    </div>
+
+    <!-- Resultados estadísticos -->
+    <div id="statsDisplay" style="display:none">
+      <div class="stats-grid">
+        <div class="stat-chip"><div class="lbl">Media (μ)</div><div class="val" id="d-mean">—</div></div>
+        <div class="stat-chip"><div class="lbl">Desv. Est. (σ)</div><div class="val" id="d-std">—</div></div>
+        <div class="stat-chip"><div class="lbl">Varianza (σ²)</div><div class="val" id="d-var">—</div></div>
+        <div class="stat-chip"><div class="lbl">N</div><div class="val" id="d-n">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CALCULAR PROBABILIDAD ──────────────────────────────────── -->
+  <div class="card">
+    <div class="card-title">Calcular probabilidad</div>
+
+    <div class="form-group">
+      <label>Tipo de probabilidad</label>
+      <div class="prob-types">
+        <button class="ptype-btn active" id="pt-left"    onclick="setProbType('left')">P(X &lt; a)</button>
+        <button class="ptype-btn"        id="pt-right"   onclick="setProbType('right')">P(X &gt; a)</button>
+        <button class="ptype-btn"        id="pt-between" onclick="setProbType('between')">P(a &lt; X &lt; b)</button>
+      </div>
+    </div>
+
+    <div id="pi-left">
+      <div class="form-group">
+        <label>Valor de X (a)</label>
+        <input type="number" id="va-left" placeholder="Ej: 30" step="any">
+      </div>
+    </div>
+
+    <div id="pi-right" style="display:none">
+      <div class="form-group">
+        <label>Valor de X (a)</label>
+        <input type="number" id="va-right" placeholder="Ej: 20" step="any">
+      </div>
+    </div>
+
+    <div id="pi-between" style="display:none">
+      <div class="row2">
+        <div class="form-group">
+          <label>Valor inferior (a)</label>
+          <input type="number" id="va-between" placeholder="Ej: 18" step="any">
+        </div>
+        <div class="form-group">
+          <label>Valor superior (b)</label>
+          <input type="number" id="vb-between" placeholder="Ej: 32" step="any">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="calcProbability()">Calcular probabilidad</button>
+
+    <div id="resultBox" class="result-box" style="display:none">
+      <div class="r-label" id="r-label"></div>
+      <div class="r-value" id="r-value"></div>
+      <div class="r-desc"  id="r-desc"></div>
+    </div>
+  </div>
+
+  <!-- ── GRÁFICA ────────────────────────────────────────────────── -->
+  <div class="card full-width">
+    <div class="card-title">Distribución Normal — Área bajo la curva</div>
+    <div class="chart-wrap">
+      <canvas id="normalChart"></canvas>
+    </div>
+  </div>
+
+  <!-- ── DESARROLLO FÓRMULA Z ──────────────────────────────────── -->
+  <div class="card full-width">
+    <div class="formula-header">
+      <div class="card-title" style="margin-bottom:0">📐 Desarrollo de la fórmula Z</div>
+      <button class="btn-toggle" id="formulaToggleBtn" onclick="toggleFormula()" disabled>
+        <span id="formulaToggleIcon">▼</span> Ver desarrollo
+      </button>
+    </div>
+    <div id="formulaPanel" style="display:none">
+      <div id="formulaContent"></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+'use strict';
+
+/* ── Estado global ─────────────────────────────────────────────── */
+let G = { mean: null, std: null, n: null, probType: 'left', chart: null };
+
+/* ── Funciones matemáticas ─────────────────────────────────────── */
+function mean(arr)      { return arr.reduce((s,x)=>s+x,0)/arr.length; }
+function variance(arr, mu, sample) {
+  const s = arr.reduce((a,x)=>a+(x-mu)**2, 0);
+  return s / (sample ? arr.length-1 : arr.length);
+}
+
+// Función de error — aproximación Abramowitz & Stegun 7.1.26
+function erf(x) {
+  const p = 0.3275911;
+  const a = [0.254829592,-0.284496736,1.421413741,-1.453152027,1.061405429];
+  const t = 1/(1+p*Math.abs(x));
+  const y = 1 - ((((a[4]*t+a[3])*t+a[2])*t+a[1])*t+a[0])*t*Math.exp(-x*x);
+  return x>=0 ? y : -y;
+}
+
+function cdf(x, mu, sigma) {
+  return 0.5*(1+erf((x-mu)/(sigma*Math.SQRT2)));
+}
+
+function pdf(x, mu, sigma) {
+  return Math.exp(-0.5*((x-mu)/sigma)**2)/(sigma*Math.sqrt(2*Math.PI));
+}
+
+/* ── Utilidades ────────────────────────────────────────────────── */
+function fmt(n, d=4) { return Number(n.toFixed(d)); }
+function fmtPct(p)   { return (p*100).toFixed(4)+'%'; }
+function fmtN(n,d=4) { return fmt(n,d).toString(); }
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 3000);
+}
+
+/* ── Tabs ──────────────────────────────────────────────────────── */
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>
+    b.classList.toggle('active', (t==='raw'&&i===0)||(t==='manual'&&i===1)));
+  document.getElementById('pane-raw').classList.toggle('active', t==='raw');
+  document.getElementById('pane-manual').classList.toggle('active', t==='manual');
+}
+
+/* ── Tipo de probabilidad ──────────────────────────────────────── */
+function setProbType(t) {
+  G.probType = t;
+  ['left','right','between'].forEach(k=>{
+    document.getElementById('pt-'+k).classList.toggle('active', k===t);
+    document.getElementById('pi-'+k).style.display = k===t ? 'block':'none';
+  });
+}
+
+/* ── Mostrar estadísticas ──────────────────────────────────────── */
+function applyStats(mu, sigma, n) {
+  G.mean = mu;
+  G.std  = sigma;
+  G.n    = n;
+  document.getElementById('d-mean').textContent = fmtN(mu,4);
+  document.getElementById('d-std').textContent  = fmtN(sigma,4);
+  document.getElementById('d-var').textContent  = fmtN(sigma**2,4);
+  document.getElementById('d-n').textContent    = n !== null ? n : '—';
+  document.getElementById('statsDisplay').style.display = 'block';
+  drawChart(null, null);
+  // Reset
+  document.getElementById('resultBox').style.display = 'none';
+  // Reset formula panel
+  const panel = document.getElementById('formulaPanel');
+  const btn   = document.getElementById('formulaToggleBtn');
+  panel.style.display = 'none';
+  panel.classList.remove('visible');
+  btn.classList.remove('open');
+  btn.disabled = true;
+  btn.innerHTML = '<span id="formulaToggleIcon">▼</span> Ver desarrollo';
+  document.getElementById('formulaContent').innerHTML = '';
+}
+
+/* ── Calcular desde datos crudos ───────────────────────────────── */
+function calcFromRaw() {
+  const raw   = document.getElementById('rawData').value.trim();
+  const nums  = raw.split(/[\s,;]+/).map(Number).filter(v=>!isNaN(v)&&raw!=='');
+  if (nums.length < 2) { toast('Ingresa al menos 2 valores numéricos.'); return; }
+  const sample = document.getElementById('sampleToggle').checked;
+  if (sample && nums.length < 3) { toast('Para desviación muestral necesitas al menos 3 datos.'); return; }
+  const mu   = mean(nums);
+  const varV = variance(nums, mu, sample);
+  const sigma= Math.sqrt(varV);
+  if (sigma === 0) { toast('Todos los valores son iguales — la desviación estándar es 0.'); return; }
+  applyStats(mu, sigma, nums.length);
+}
+
+/* ── Configurar manual ─────────────────────────────────────────── */
+function setManual() {
+  const mu    = parseFloat(document.getElementById('meanInput').value);
+  const sigma = parseFloat(document.getElementById('stdInput').value);
+  if (isNaN(mu) || isNaN(sigma) || sigma <= 0) {
+    toast('Ingresa valores válidos. σ debe ser mayor a 0.');
+    return;
+  }
+  applyStats(mu, sigma, null);
+}
+
+/* ── Calcular probabilidad ─────────────────────────────────────── */
+function calcProbability() {
+  if (G.mean === null) { toast('Primero define la media y desviación estándar.'); return; }
+  const mu = G.mean, sigma = G.std;
+
+  let a, b, prob, label, desc;
+
+  if (G.probType === 'left') {
+    a = parseFloat(document.getElementById('va-left').value);
+    if (isNaN(a)) { toast('Ingresa un valor válido para X.'); return; }
+    prob  = cdf(a, mu, sigma);
+    label = `P(X < ${a})`;
+    desc  = `El ${fmtPct(prob)} de la distribución es menor a ${a}`;
+    drawChart(null, a);
+    showFormula('left', a, null);
+
+  } else if (G.probType === 'right') {
+    a = parseFloat(document.getElementById('va-right').value);
+    if (isNaN(a)) { toast('Ingresa un valor válido para X.'); return; }
+    prob  = 1 - cdf(a, mu, sigma);
+    label = `P(X > ${a})`;
+    desc  = `El ${fmtPct(prob)} de la distribución es mayor a ${a}`;
+    drawChart(a, null);
+    showFormula('right', a, null);
+
+  } else {
+    a = parseFloat(document.getElementById('va-between').value);
+    b = parseFloat(document.getElementById('vb-between').value);
+    if (isNaN(a) || isNaN(b)) { toast('Ingresa valores válidos.'); return; }
+    if (a >= b) { toast('"a" debe ser estrictamente menor que "b".'); return; }
+    prob  = cdf(b, mu, sigma) - cdf(a, mu, sigma);
+    label = `P(${a} < X < ${b})`;
+    desc  = `El ${fmtPct(prob)} de la distribución está entre ${a} y ${b}`;
+    drawChart(a, b);
+    showFormula('between', a, b);
+  }
+
+  const box = document.getElementById('resultBox');
+  box.style.display = 'block';
+  document.getElementById('r-label').textContent = label;
+  document.getElementById('r-value').textContent = fmtPct(prob);
+  document.getElementById('r-desc').textContent  = desc;
+
+  // Habilitar botón de fórmula y colapsar el panel si ya estaba abierto
+  const panel = document.getElementById('formulaPanel');
+  const btn   = document.getElementById('formulaToggleBtn');
+  btn.disabled = false;
+  panel.style.display = 'none';
+  panel.classList.remove('visible');
+  btn.classList.remove('open');
+  btn.innerHTML = '<span id="formulaToggleIcon">▼</span> Ver desarrollo';
+}
+
+/* ── Gráfica ───────────────────────────────────────────────────── */
+function drawChart(shadeLow, shadeHigh) {
+  if (G.mean === null) return;
+  const mu = G.mean, sigma = G.std;
+  const xMin = mu - 4.2*sigma;
+  const xMax = mu + 4.2*sigma;
+  const STEPS = 500;
+  const dx = (xMax - xMin)/STEPS;
+
+  const xs = Array.from({length: STEPS+1}, (_,i) => xMin + i*dx);
+  const ys = xs.map(x => pdf(x, mu, sigma));
+
+  // Shading dataset
+  const low  = shadeLow  !== null ? shadeLow  : xMin - 1;
+  const high = shadeHigh !== null ? shadeHigh : xMax + 1;
+  const shadeY = xs.map((x,i) => (x >= low && x <= high) ? ys[i] : null);
+  const hasShade = shadeLow !== null || shadeHigh !== null;
+
+  const labels = xs.map(x => x.toFixed(3));
+
+  const datasets = [
+    {
+      label: 'f(x)',
+      data: ys,
+      borderColor: '#393E46',
+      borderWidth: 2.5,
+      fill: false,
+      pointRadius: 0,
+      tension: 0.4,
+      order: 2,
+    }
+  ];
+
+  if (hasShade) {
+    datasets.push({
+      label: 'Área de probabilidad',
+      data: shadeY,
+      borderColor: 'transparent',
+      backgroundColor: 'rgba(148,137,121,0.32)',
+      fill: 'origin',
+      pointRadius: 0,
+      tension: 0.4,
+      spanGaps: false,
+      order: 1,
+    });
+  }
+
+  // Líneas verticales en μ y en los valores seleccionados
+  const annotations = {};
+  // Usamos un plugin simple dibujando en afterDraw si hay anotaciones
+
+  const ctx = document.getElementById('normalChart').getContext('2d');
+  if (G.chart) { G.chart.destroy(); G.chart = null; }
+
+  G.chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { color: '#393E46', font: { size: 12, weight: '600' } }
+        },
+        tooltip: {
+          mode: 'index',
+          intersect: false,
+          callbacks: {
+            title: (items) => `x = ${parseFloat(items[0].label).toFixed(3)}`,
+            label: (item) => item.dataset.label === 'f(x)'
+              ? `f(x) = ${item.parsed.y.toFixed(6)}`
+              : (item.parsed.y !== null ? `Área sombreada` : ''),
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: {
+            maxTicksLimit: 11,
+            callback: (_, i) => {
+              if (i % Math.floor(STEPS/10) === 0) return xs[i]?.toFixed(1) ?? '';
+              return '';
+            },
+            color: '#948979',
+          },
+          grid: { color: '#c9bba8' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { callback: v => v.toFixed(4), color: '#948979', maxTicksLimit: 7 },
+          grid: { color: '#c9bba8' }
+        }
+      }
+    },
+    plugins: [{
+      id: 'vlines',
+      afterDraw(chart) {
+        const { ctx: c, scales: { x, y } } = chart;
+        const drawVLine = (xVal, color, dash) => {
+          const px = x.getPixelForValue(xs.reduce((best,v,i)=>
+            Math.abs(v-xVal)<Math.abs(xs[best]-xVal)?i:best, 0).toString()  );
+          // Find closest label index
+          let ci = 0;
+          xs.forEach((v,i)=>{ if(Math.abs(v-xVal)<Math.abs(xs[ci]-xVal)) ci=i; });
+          const px2 = x.getPixelForValue(ci);
+          c.save();
+          c.beginPath();
+          c.setLineDash(dash);
+          c.moveTo(px2, y.top);
+          c.lineTo(px2, y.bottom);
+          c.strokeStyle = color;
+          c.lineWidth = 1.5;
+          c.stroke();
+          c.restore();
+        };
+        // μ
+        drawVLine(mu, '#222831', [6,4]);
+        // shade edges
+        if (shadeLow  !== null) drawVLine(shadeLow,  '#948979', [3,3]);
+        if (shadeHigh !== null) drawVLine(shadeHigh, '#948979', [3,3]);
+      }
+    }]
+  });
+}
+
+/* ── Mostrar fórmula Z ─────────────────────────────────────────── */
+function showFormula(type, a, b) {
+  const mu = G.mean, sigma = G.std;
+  const container = document.getElementById('formulaContent');
+
+  // Bloque de fórmula general
+  const generalFormula = `
+    <div class="f-block">
+      <h3>Fórmula de estandarización</h3>
+      <div class="f-line">
+        <span class="f-var">Z</span> <span class="f-eq">=</span>
+        <span class="frac">
+          <span class="num"><span class="f-var">X</span> &minus; <span class="f-var">μ</span></span>
+          <span class="den"><span class="f-var">σ</span></span>
+        </span>
+      </div>
+      <div class="f-line" style="margin-top:.5rem">
+        <span class="f-comment">
+          Donde: <span class="f-var">X</span> = valor de interés &nbsp;|&nbsp;
+          <span class="f-var">μ</span> = media = <span class="f-num">${fmtN(mu,4)}</span> &nbsp;|&nbsp;
+          <span class="f-var">σ</span> = desv. estándar = <span class="f-num">${fmtN(sigma,4)}</span>
+        </span>
+      </div>
+      <div class="f-line" style="margin-top:.6rem">
+        <span class="f-comment">
+          La <span class="f-var">función de densidad</span> de la normal es:
+        </span>
+      </div>
+      <div class="f-line">
+        <span class="f-var">f</span>(x) <span class="f-eq">=</span>
+        <span class="frac">
+          <span class="num">1</span>
+          <span class="den"><span class="f-var">σ</span> &radic;(2π)</span>
+        </span>
+        &nbsp;· e<sup style="color:#a78bfa">&minus;½((X&minus;μ)/σ)²</sup>
+      </div>
+    </div>`;
+
+  let stepsHTML = '';
+
+  if (type === 'left') {
+    const za = (a - mu)/sigma;
+    const p  = cdf(a, mu, sigma);
+    stepsHTML = `
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">Paso 1</div>
+        <h4>Estandarizar X = ${a}</h4>
+        <div class="code-line">
+          Z = (X − μ) / σ<br>
+          Z = (${a} − ${fmtN(mu,4)}) / ${fmtN(sigma,4)}<br>
+          Z = ${fmtN(a-mu,4)} / ${fmtN(sigma,4)}<br>
+          Z = <span class="hi">${fmtN(za,4)}</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Paso 2</div>
+        <h4>Buscar la probabilidad acumulada Φ(Z)</h4>
+        <div class="code-line">
+          P(X &lt; ${a}) = P(Z &lt; ${fmtN(za,4)})<br>
+          P(X &lt; ${a}) = Φ(${fmtN(za,4)})<br>
+          P(X &lt; ${a}) = <span class="hi">${fmtPct(p)}</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Interpretación</div>
+        <h4>Significado del resultado</h4>
+        <div class="code-line">
+          Z = ${fmtN(za,4)} significa que<br>
+          X = ${a} está <span class="hi">${fmtN(Math.abs(za),4)}σ</span><br>
+          ${za >= 0 ? 'por encima' : 'por debajo'} de la media.<br>
+          Probabilidad: ${fmtPct(p)}
+        </div>
+      </div>
+    </div>`;
+
+  } else if (type === 'right') {
+    const za = (a - mu)/sigma;
+    const pL = cdf(a, mu, sigma);
+    const p  = 1 - pL;
+    stepsHTML = `
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">Paso 1</div>
+        <h4>Estandarizar X = ${a}</h4>
+        <div class="code-line">
+          Z = (X − μ) / σ<br>
+          Z = (${a} − ${fmtN(mu,4)}) / ${fmtN(sigma,4)}<br>
+          Z = ${fmtN(a-mu,4)} / ${fmtN(sigma,4)}<br>
+          Z = <span class="hi">${fmtN(za,4)}</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Paso 2</div>
+        <h4>Usar el complemento (cola derecha)</h4>
+        <div class="code-line">
+          P(X &gt; ${a}) = 1 − P(X &lt; ${a})<br>
+          P(X &gt; ${a}) = 1 − Φ(${fmtN(za,4)})<br>
+          P(X &gt; ${a}) = 1 − ${fmtN(pL,6)}<br>
+          P(X &gt; ${a}) = <span class="hi">${fmtPct(p)}</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Interpretación</div>
+        <h4>Significado del resultado</h4>
+        <div class="code-line">
+          Z = ${fmtN(za,4)} significa que<br>
+          X = ${a} está <span class="hi">${fmtN(Math.abs(za),4)}σ</span><br>
+          ${za >= 0 ? 'por encima' : 'por debajo'} de la media.<br>
+          Probabilidad cola derecha: ${fmtPct(p)}
+        </div>
+      </div>
+    </div>`;
+
+  } else {
+    const za = (a - mu)/sigma;
+    const zb = (b - mu)/sigma;
+    const pa = cdf(a, mu, sigma);
+    const pb = cdf(b, mu, sigma);
+    const p  = pb - pa;
+    stepsHTML = `
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">Paso 1</div>
+        <h4>Estandarizar X₁ = ${a}</h4>
+        <div class="code-line">
+          Z₁ = (${a} − ${fmtN(mu,4)}) / ${fmtN(sigma,4)}<br>
+          Z₁ = ${fmtN(a-mu,4)} / ${fmtN(sigma,4)}<br>
+          Z₁ = <span class="hi">${fmtN(za,4)}</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Paso 2</div>
+        <h4>Estandarizar X₂ = ${b}</h4>
+        <div class="code-line">
+          Z₂ = (${b} − ${fmtN(mu,4)}) / ${fmtN(sigma,4)}<br>
+          Z₂ = ${fmtN(b-mu,4)} / ${fmtN(sigma,4)}<br>
+          Z₂ = <span class="hi">${fmtN(zb,4)}</span>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Paso 3</div>
+        <h4>Restar áreas acumuladas</h4>
+        <div class="code-line">
+          P = Φ(Z₂) − Φ(Z₁)<br>
+          P = Φ(${fmtN(zb,4)}) − Φ(${fmtN(za,4)})<br>
+          P = ${fmtN(pb,6)} − ${fmtN(pa,6)}<br>
+          P = <span class="hi">${fmtPct(p)}</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  container.innerHTML = generalFormula + stepsHTML;
+}
+/* ── Toggle fórmula Z ──────────────────────────────── */
+function toggleFormula() {
+  const panel = document.getElementById('formulaPanel');
+  const btn   = document.getElementById('formulaToggleBtn');
+  const open  = panel.classList.contains('visible');
+
+  if (open) {
+    panel.classList.remove('visible');
+    btn.classList.remove('open');
+    btn.innerHTML = '<span id="formulaToggleIcon">▼</span> Ver desarrollo';
+    setTimeout(() => { panel.style.display = 'none'; }, 350);
+  } else {
+    panel.style.display = 'block';
+    // Force reflow so transition fires
+    void panel.offsetHeight;
+    panel.classList.add('visible');
+    btn.classList.add('open');
+    btn.innerHTML = '<span id="formulaToggleIcon">▼</span> Ocultar desarrollo';
+  }
+}
+/* ── Init: draw empty axes cuando abre la página ──────────────── */
+// (se llamará cuando el usuario configure los datos)
+</script>
+</body>
+</html>
